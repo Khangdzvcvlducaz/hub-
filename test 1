@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MenuHub – Roblox GUI Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Space+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & TOKENS ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --accent:        #7c55f5;
+  --accent-hover:  #9470ff;
+  --accent-dim:    rgba(124,85,245,0.18);
+  --bg:            #0d0d12;
+  --surface:       #13131b;
+  --surface-2:     #1a1a26;
+  --element:       #20202f;
+  --element-hover: #282838;
+  --border:        rgba(255,255,255,0.07);
+  --text:          #eeeef5;
+  --muted:         #8888aa;
+  --faint:         #44445a;
+  --success:       #48c882;
+  --white:         #ffffff;
+  --toggle-off:    #35354f;
+  --r-sm:          6px;
+  --r-md:          8px;
+  --r-lg:          12px;
+  --r-xl:          16px;
+  --r-full:        9999px;
+  --font-ui:       'Inter', sans-serif;
+  --font-display:  'Space Grotesk', sans-serif;
+  --shadow-float:  0 8px 40px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4);
+  --transition:    180ms cubic-bezier(0.16,1,0.3,1);
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  font-family: var(--font-ui);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ── BACKGROUND SCENE ───────────────────────────────────────── */
+.scene {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 80%, rgba(60,30,120,0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 20%, rgba(40,20,100,0.18) 0%, transparent 55%),
+    #0d0d12;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.hint {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  color: var(--faint); font-size: 11px; letter-spacing: 0.05em;
+  pointer-events: none; user-select: none;
+  transition: opacity 0.4s;
+}
+
+/* ── OPEN BUTTON ─────────────────────────────────────────────── */
+.open-btn {
+  position: fixed; bottom: 20px; left: 20px;
+  width: 46px; height: 46px;
+  background: var(--accent);
+  color: var(--white);
+  border: none; border-radius: var(--r-lg);
+  font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(124,85,245,0.5);
+  transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+  z-index: 100;
+}
+.open-btn:hover { background: var(--accent-hover); transform: scale(1.06); box-shadow: 0 6px 28px rgba(124,85,245,0.65); }
+.open-btn:active { transform: scale(0.96); }
+
+/* ── MENU WINDOW ─────────────────────────────────────────────── */
+.menu {
+  position: absolute;
+  width: 340px;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-float);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  user-select: none;
+  transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1), opacity 0.22s ease;
+  transform-origin: bottom left;
+}
+.menu.hidden {
+  transform: scale(0.88) translateY(10px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* accent stripe */
+.menu::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent) 0%, #a880ff 100%);
+  z-index: 10;
+}
+
+/* ── TITLE BAR ───────────────────────────────────────────────── */
+.titlebar {
+  display: flex; align-items: center;
+  padding: 10px 12px 8px;
+  cursor: grab;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: relative;
+}
+.titlebar:active { cursor: grabbing; }
+
+.title-group { flex: 1; display: flex; align-items: baseline; gap: 8px; }
+.title-name {
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.title-ver {
+  font-size: 10px; font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: var(--r-full);
+  padding: 1px 7px;
+  letter-spacing: 0.02em;
+}
+.title-sub {
+  font-size: 10px; color: var(--muted);
+  font-weight: 400;
+}
+
+.win-btns { display: flex; gap: 6px; }
+.win-btn {
+  width: 26px; height: 26px;
+  border: none; border-radius: var(--r-sm);
+  background: var(--element);
+  color: var(--muted);
+  font-size: 12px; font-weight: 700;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--transition), color var(--transition), transform var(--transition);
+}
+.win-btn:hover { background: var(--element-hover); color: var(--text); }
+.win-btn:active { transform: scale(0.9); }
+.win-btn.close:hover { background: rgba(255,80,80,0.2); color: #ff5050; }
+
+/* ── TAB BAR ─────────────────────────────────────────────────── */
+.tabbar {
+  display: flex; gap: 3px;
+  padding: 5px 8px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1;
+  padding: 5px 4px;
+  border: none; border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px; font-weight: 600;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+  white-space: nowrap;
+}
+.tab-btn:hover { background: var(--element); color: var(--text); }
+.tab-btn.active {
+  background: var(--accent);
+  color: var(--white);
+}
+
+/* ── CONTENT AREA ────────────────────────────────────────────── */
+.content {
+  height: 360px;
+  overflow: hidden;
+  position: relative;
+}
+.tab-pane {
+  position: absolute; inset: 0;
+  overflow-y: auto;
+  padding: 8px 8px 12px;
+  display: flex; flex-direction: column; gap: 5px;
+  opacity: 0; pointer-events: none;
+  transform: translateX(8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.tab-pane.active {
+  opacity: 1; pointer-events: auto;
+  transform: translateX(0);
+}
+.tab-pane::-webkit-scrollbar { width: 3px; }
+.tab-pane::-webkit-scrollbar-track { background: transparent; }
+.tab-pane::-webkit-scrollbar-thumb { background: var(--accent); border-radius: var(--r-full); }
+
+/* ── SECTION HEADER ──────────────────────────────────────────── */
+.section-hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 4px 2px;
+  margin-top: 4px;
+}
+.section-hdr span {
+  font-size: 9px; font-weight: 700;
+  color: var(--accent); letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.section-hdr::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--element);
+}
+
+/* ── INFO LABEL ──────────────────────────────────────────────── */
+.info-label {
+  font-size: 10px; color: var(--muted);
+  padding: 0 4px 2px;
+  line-height: 1.5;
+}
+
+/* ── ROW BASE ────────────────────────────────────────────────── */
+.row {
+  background: var(--element);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 12px;
+  height: 46px;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+  position: relative; overflow: hidden;
+}
+.row:hover { background: var(--element-hover); border-color: rgba(255,255,255,0.1); }
+.row:active { background: rgba(124,85,245,0.12); }
+.row.tall { height: 56px; align-items: flex-start; padding-top: 10px; padding-bottom: 10px; }
+.row.tall { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+
+.row-text { flex: 1; min-width: 0; }
+.row-title {
+  font-size: 12px; font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.row-desc {
+  font-size: 10px; color: var(--muted);
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+/* Toggle layout */
+.row-toggle { display: flex; align-items: center; justify-content: space-between; }
+.row-toggle .row-text { flex: 1; }
+
+/* ── TOGGLE SWITCH ───────────────────────────────────────────── */
+.toggle {
+  width: 36px; height: 20px; flex-shrink: 0;
+  position: relative;
+}
+.toggle input { display: none; }
+.toggle-track {
+  width: 36px; height: 20px;
+  background: var(--toggle-off);
+  border-radius: var(--r-full);
+  transition: background 0.2s ease;
+  cursor: pointer;
+  position: relative;
+}
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 14px; height: 14px;
+  background: var(--white);
+  border-radius: var(--r-full);
+  transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle input:checked + .toggle-track {
+  background: var(--accent);
+}
+.toggle input:checked + .toggle-track::after {
+  transform: translateX(16px);
+}
+
+/* ── BUTTON ROW ──────────────────────────────────────────────── */
+.row-btn { justify-content: space-between; }
+.row-btn .arrow {
+  font-size: 18px; color: var(--faint);
+  transition: color var(--transition), transform var(--transition);
+}
+.row-btn:hover .arrow { color: var(--muted); transform: translateX(2px); }
+
+/* Click ripple */
+.row::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(124,85,245,0.15);
+  opacity: 0; border-radius: inherit;
+  transition: opacity 0.3s;
+}
+.row.flash::after { opacity: 1; }
+
+/* ── STATUS BADGE ────────────────────────────────────────────── */
+.status-pill {
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--r-full);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.status-pill.on  { background: rgba(72,200,130,0.15); color: var(--success); }
+.status-pill.off { background: var(--element); color: var(--muted); }
+
+/* ── FOOTER ──────────────────────────────────────────────────── */
+.menu-footer {
+  border-top: 1px solid var(--border);
+  padding: 7px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+}
+.footer-info { font-size: 9px; color: var(--faint); letter-spacing: 0.04em; }
+.footer-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(72,200,130,0.6);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; box-shadow: 0 0 6px rgba(72,200,130,0.5); }
+  50%      { opacity: 0.6; box-shadow: 0 0 12px rgba(72,200,130,0.8); }
+}
+</style>
+</head>
+<body>
+<div class="scene">
+
+  <!-- Background hint text -->
+  <div class="hint">Drag the title bar · Click tabs · Toggle switches · This is a live preview of MenuHub.lua</div>
+
+  <!-- ☰ Open button -->
+  <button class="open-btn" id="openBtn" aria-label="Toggle menu">☰</button>
+
+  <!-- ══════════════════ MENU WINDOW ══════════════════ -->
+  <div class="menu" id="menu">
+
+    <!-- Title Bar (draggable) -->
+    <div class="titlebar" id="titlebar">
+      <div class="title-group">
+        <span class="title-name">My Hub</span>
+        <span class="title-ver">v1.0</span>
+        <span class="title-sub">Client GUI</span>
+      </div>
+      <div class="win-btns">
+        <button class="win-btn" id="minBtn" aria-label="Minimize">—</button>
+        <button class="win-btn close" id="closeBtn" aria-label="Close">✕</button>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tabbar">
+      <button class="tab-btn active" data-tab="home">🏠 Home</button>
+      <button class="tab-btn" data-tab="player">👤 Player</button>
+      <button class="tab-btn" data-tab="settings">⚙ Settings</button>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content">
+
+      <!-- ── HOME TAB ── -->
+      <div class="tab-pane active" id="pane-home">
+        <div class="section-hdr"><span>Welcome</span></div>
+        <p class="info-label">Select a feature below to enable it.</p>
+
+        <!-- Speed Hack -->
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Speed Hack</div>
+            <div class="row-desc">Sets WalkSpeed to 32</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-speed">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <!-- Infinite Jump -->
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Infinite Jump</div>
+            <div class="row-desc">Jump in mid-air indefinitely</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-infjump">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <!-- High Jump -->
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">High Jump</div>
+            <div class="row-desc">Multiplies jump power by 4</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-highjump">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <div class="section-hdr"><span>Actions</span></div>
+
+        <div class="row row-btn" data-action="teleport">
+          <div class="row-text">
+            <div class="row-title">Teleport to Spawn</div>
+            <div class="row-desc">Move to map origin (0, 5, 0)</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+
+        <div class="row row-btn" data-action="rejoin">
+          <div class="row-text">
+            <div class="row-title">Rejoin Server</div>
+            <div class="row-desc">Reconnect to this game</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+      </div>
+
+      <!-- ── PLAYER TAB ── -->
+      <div class="tab-pane" id="pane-player">
+        <div class="section-hdr"><span>Movement</span></div>
+
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Noclip</div>
+            <div class="row-desc">Fly through walls</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-noclip">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Anti-AFK</div>
+            <div class="row-desc">Prevent idle kick</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-afk">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Always Sprint</div>
+            <div class="row-desc">Forces max walk speed (24)</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-sprint">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <div class="section-hdr"><span>Misc</span></div>
+
+        <div class="row row-btn" data-action="reset">
+          <div class="row-text">
+            <div class="row-title">Reset Character</div>
+            <div class="row-desc">Kill your humanoid to respawn</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+
+        <div class="row row-btn" data-action="sit">
+          <div class="row-text">
+            <div class="row-title">Sit Down</div>
+            <div class="row-desc">Force your character to sit</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS TAB ── -->
+      <div class="tab-pane" id="pane-settings">
+        <div class="section-hdr"><span>Display</span></div>
+
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">FPS Unlocker</div>
+            <div class="row-desc">Remove the 60 FPS cap</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-fps">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <label class="row row-toggle">
+          <div class="row-text">
+            <div class="row-title">Hide GUI</div>
+            <div class="row-desc">Toggle menu visibility</div>
+          </div>
+          <div class="toggle">
+            <input type="checkbox" id="t-hide">
+            <div class="toggle-track"></div>
+          </div>
+        </label>
+
+        <div class="section-hdr"><span>System</span></div>
+
+        <div class="row row-btn" data-action="close-gui">
+          <div class="row-text">
+            <div class="row-title">Close GUI</div>
+            <div class="row-desc">Destroy this menu permanently</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+
+        <div class="row row-btn" data-action="print">
+          <div class="row-text">
+            <div class="row-title">Print Local Player</div>
+            <div class="row-desc">Output username to console</div>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+
+    <!-- Footer -->
+    <div class="menu-footer">
+      <span class="footer-info">MenuHub · Android Executor · Client-Side</span>
+      <div class="footer-dot"></div>
+    </div>
+
+  </div><!-- /menu -->
+
+</div><!-- /scene -->
+
+<script>
+const menu    = document.getElementById('menu');
+const openBtn = document.getElementById('openBtn');
+const closeBtn = document.getElementById('closeBtn');
+const minBtn  = document.getElementById('minBtn');
+const titlebar = document.getElementById('titlebar');
+
+// ── Position menu nicely on load
+const vw = window.innerWidth, vh = window.innerHeight;
+menu.style.left = Math.max(20, (vw - 340) / 2) + 'px';
+menu.style.top  = Math.max(20, (vh - 520) / 2) + 'px';
+
+// ── Open / Close
+let guiOpen = true;
+function setOpen(val) {
+  guiOpen = val;
+  menu.classList.toggle('hidden', !val);
+  openBtn.textContent = val ? '☰' : '✕';
+  openBtn.style.background = val ? 'var(--accent)' : 'var(--element-hover)';
+}
+openBtn.addEventListener('click', () => setOpen(!guiOpen));
+closeBtn.addEventListener('click', () => setOpen(false));
+
+// ── Minimize
+let minimized = false;
+const contentEl = menu.querySelector('.content');
+const footerEl  = menu.querySelector('.menu-footer');
+minBtn.addEventListener('click', () => {
+  minimized = !minimized;
+  contentEl.style.transition = 'height 0.25s cubic-bezier(0.4,0,0.2,1), opacity 0.2s';
+  footerEl.style.transition  = 'opacity 0.2s';
+  if (minimized) {
+    contentEl.style.height  = '0';
+    contentEl.style.opacity = '0';
+    footerEl.style.opacity  = '0';
+    footerEl.style.pointerEvents = 'none';
+  } else {
+    contentEl.style.height  = '360px';
+    contentEl.style.opacity = '1';
+    footerEl.style.opacity  = '1';
+    footerEl.style.pointerEvents = '';
+  }
+});
+
+// ── Dragging
+let drag = false, ox = 0, oy = 0;
+function getXY(e) {
+  return e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+                   : { x: e.clientX, y: e.clientY };
+}
+titlebar.addEventListener('mousedown',  startDrag);
+titlebar.addEventListener('touchstart', startDrag, { passive: true });
+function startDrag(e) {
+  if (e.target.closest('button')) return;
+  drag = true;
+  const {x,y} = getXY(e);
+  const r = menu.getBoundingClientRect();
+  ox = x - r.left; oy = y - r.top;
+}
+window.addEventListener('mousemove',  moveDrag);
+window.addEventListener('touchmove',  moveDrag, { passive: true });
+function moveDrag(e) {
+  if (!drag) return;
+  const {x,y} = getXY(e);
+  menu.style.left = Math.max(0, x - ox) + 'px';
+  menu.style.top  = Math.max(0, y - oy) + 'px';
+}
+window.addEventListener('mouseup',  () => drag = false);
+window.addEventListener('touchend', () => drag = false);
+
+// ── Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Button flash
+document.querySelectorAll('.row-btn').forEach(row => {
+  row.addEventListener('click', () => {
+    row.classList.add('flash');
+    setTimeout(() => row.classList.remove('flash'), 320);
+  });
+});
+</script>
+</body>
+</html>
